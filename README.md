@@ -1,5 +1,7 @@
 # Vaartix Ruby SDK
 
+[![Gem](https://img.shields.io/gem/v/vaartix)](https://rubygems.org/gems/vaartix) [![CI](https://github.com/vaartix-mail/vaartix-ruby/actions/workflows/ci.yml/badge.svg)](https://github.com/vaartix-mail/vaartix-ruby/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/vaartix-mail/vaartix-ruby/blob/main/LICENSE)
+
 The official Ruby client for [Vaartix](https://vaartix.com), the transactional email API built in India.
 Data stored in India (AWS Mumbai), pricing in ₹.
 
