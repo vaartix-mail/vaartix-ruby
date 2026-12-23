@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - `emails.list` filters: `tag:` (`"name"` or `"name:value"`), `domain_id:` (sent as `domainId`), `since:`
   (inclusive) and `until:` (exclusive) as `"YYYY-MM-DD"`, an ISO 8601 time with a zone, a `Date`, or a
