@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "date"
 require "json"
 require "net/http"
 require "uri"
@@ -123,10 +124,35 @@ module Vaartix
     # One email with its events. Needs a full-access key.
     def get(id) = @client.request(:get, "/emails/#{Client.escape(id)}")
 
-    # Recent emails, newest first. Needs a full-access key.
-    def list(limit: nil, before: nil)
-      query = URI.encode_www_form({ limit: limit, before: before }.compact)
+    # Recent emails, newest first: {"data"=>[...], "hasMore"=>true}. Needs a full-access key.
+    # Page with before: <last email ID>, passing the same filters again. Filters combine:
+    #   status:, search:, days:, api_key_id: (sent as apiKeyId)
+    #   tag: "name" matches any email with a tag of that name, "name:value" an exact name and value
+    #     (only the first colon splits)
+    #   domain_id: one of your sending domains (sent as domainId)
+    #   since: (inclusive), until: (exclusive): "YYYY-MM-DD" (midnight UTC), an ISO 8601 time with Z or an
+    #     offset such as "2026-11-01T09:00:00+05:30", a Date, or a Time/DateTime (sent in UTC with Z)
+    #   traffic: Vaartix::Traffic::MARKETING ("marketing") or Vaartix::Traffic::TRANSACTIONAL ("transactional")
+    def list(limit: nil, before: nil, status: nil, search: nil, days: nil, api_key_id: nil, tag: nil, domain_id: nil,
+             since: nil, until: nil, traffic: nil)
+      params = {
+        limit: limit, before: before, status: status, search: search, days: days, apiKeyId: api_key_id, tag: tag,
+        domainId: domain_id, since: Emails.time_param(since), until: Emails.time_param(binding.local_variable_get(:until)),
+        traffic: traffic
+      }
+      query = URI.encode_www_form(params.compact)
       @client.request(:get, "/emails#{query.empty? ? "" : "?#{query}"}")
+    end
+
+    # @api private
+    def self.time_param(value)
+      case value
+      when Time, DateTime
+        utc = value.is_a?(DateTime) ? value.to_time.getutc : value.getutc
+        utc.strftime(utc.usec.zero? ? "%Y-%m-%dT%H:%M:%SZ" : "%Y-%m-%dT%H:%M:%S.%LZ")
+      when Date then value.strftime("%Y-%m-%d")
+      else value
+      end
     end
 
     # Cancel a scheduled email before it is sent. Needs a full-access key.
@@ -179,6 +205,12 @@ module Vaartix
     def retry_delivery(id, delivery_id)
       @client.request(:post, "/webhooks/#{Client.escape(id)}/deliveries/#{Client.escape(delivery_id)}/retry")
     end
+  end
+
+  # Values for emails.list(traffic: ...).
+  module Traffic
+    MARKETING = "marketing"
+    TRANSACTIONAL = "transactional"
   end
 
   # Webhook event types.
