@@ -132,13 +132,11 @@ module Vaartix
     #   domain_id: one of your sending domains (sent as domainId)
     #   since: (inclusive), until: (exclusive): "YYYY-MM-DD" (midnight UTC), an ISO 8601 time with Z or an
     #     offset such as "2026-11-01T09:00:00+05:30", a Date, or a Time/DateTime (sent in UTC with Z)
-    #   traffic: Vaartix::Traffic::MARKETING ("marketing") or Vaartix::Traffic::TRANSACTIONAL ("transactional")
     def list(limit: nil, before: nil, status: nil, search: nil, days: nil, api_key_id: nil, tag: nil, domain_id: nil,
-             since: nil, until: nil, traffic: nil)
+             since: nil, until: nil)
       params = {
         limit: limit, before: before, status: status, search: search, days: days, apiKeyId: api_key_id, tag: tag,
-        domainId: domain_id, since: Emails.time_param(since), until: Emails.time_param(binding.local_variable_get(:until)),
-        traffic: traffic
+        domainId: domain_id, since: Emails.time_param(since), until: Emails.time_param(binding.local_variable_get(:until))
       }
       query = URI.encode_www_form(params.compact)
       @client.request(:get, "/emails#{query.empty? ? "" : "?#{query}"}")
@@ -205,12 +203,6 @@ module Vaartix
     def retry_delivery(id, delivery_id)
       @client.request(:post, "/webhooks/#{Client.escape(id)}/deliveries/#{Client.escape(delivery_id)}/retry")
     end
-  end
-
-  # Values for emails.list(traffic: ...).
-  module Traffic
-    MARKETING = "marketing"
-    TRANSACTIONAL = "transactional"
   end
 
   # Webhook event types.

@@ -73,20 +73,17 @@ class ClientTest < Minitest::Test
 
   def test_list_filters_use_api_names_and_encoding
     c = client(200, '{"data":[],"hasMore":false}')
-    c.emails.list(tag: "plan:pro annual", domain_id: "dom_1", since: "2026-11-01", until: "2026-11-02T09:00:00+05:30",
-                  traffic: Vaartix::Traffic::MARKETING)
+    c.emails.list(tag: "plan:pro annual", domain_id: "dom_1", since: "2026-11-01", until: "2026-11-02T09:00:00+05:30")
     assert_equal "https://api.example/emails?tag=plan%3Apro+annual&domainId=dom_1&since=2026-11-01" \
-                 "&until=2026-11-02T09%3A00%3A00%2B05%3A30&traffic=marketing", @http.last[:url]
+                 "&until=2026-11-02T09%3A00%3A00%2B05%3A30", @http.last[:url]
   end
 
   def test_list_filters_combine_with_paging_and_existing_filters
     c = client(200, '{"data":[],"hasMore":false}')
     c.emails.list(limit: 10, before: "em_9", status: "delivered", search: "priya", days: 7, api_key_id: "key_1",
-                  tag: "welcome", traffic: Vaartix::Traffic::TRANSACTIONAL)
+                  tag: "welcome")
     assert_equal "https://api.example/emails?limit=10&before=em_9&status=delivered&search=priya&days=7" \
-                 "&apiKeyId=key_1&tag=welcome&traffic=transactional", @http.last[:url]
-    assert_equal "marketing", Vaartix::Traffic::MARKETING
-    assert_equal "transactional", Vaartix::Traffic::TRANSACTIONAL
+                 "&apiKeyId=key_1&tag=welcome", @http.last[:url]
   end
 
   def test_list_sends_dates_and_times_in_utc
