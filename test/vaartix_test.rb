@@ -71,6 +71,37 @@ class ClientTest < Minitest::Test
     assert_equal "https://api.example/emails/em_3/cancel", @http.last[:url]
   end
 
+  def test_list_filters_use_api_names_and_encoding
+    c = client(200, '{"data":[],"hasMore":false}')
+    c.emails.list(tag: "plan:pro annual", domain_id: "dom_1", since: "2026-11-01", until: "2026-11-02T09:00:00+05:30")
+    assert_equal "https://api.example/emails?tag=plan%3Apro+annual&domainId=dom_1&since=2026-11-01" \
+                 "&until=2026-11-02T09%3A00%3A00%2B05%3A30", @http.last[:url]
+  end
+
+  def test_list_filters_combine_with_paging_and_existing_filters
+    c = client(200, '{"data":[],"hasMore":false}')
+    c.emails.list(limit: 10, before: "em_9", status: "delivered", search: "priya", days: 7, api_key_id: "key_1",
+                  tag: "welcome")
+    assert_equal "https://api.example/emails?limit=10&before=em_9&status=delivered&search=priya&days=7" \
+                 "&apiKeyId=key_1&tag=welcome", @http.last[:url]
+  end
+
+  def test_list_sends_dates_and_times_in_utc
+    c = client(200, '{"data":[],"hasMore":false}')
+    c.emails.list(since: Date.new(2026, 11, 1), until: Time.new(2026, 11, 2, 9, 0, Rational(1, 4), "+05:30"))
+    assert_equal "https://api.example/emails?since=2026-11-01&until=2026-11-02T03%3A30%3A00.250Z", @http.last[:url]
+    c.emails.list(since: Time.utc(2026, 11, 1, 12), until: DateTime.new(2026, 11, 2, 9, 0, 0, "+05:30"))
+    assert_equal "https://api.example/emails?since=2026-11-01T12%3A00%3A00Z&until=2026-11-02T03%3A30%3A00Z",
+                 @http.last[:url]
+  end
+
+  def test_list_validation_errors_keep_the_api_type
+    c = client(400, '{"error":{"type":"validation_error","message":"Bad since."}}')
+    e = assert_raises(Vaartix::Error) { c.emails.list(since: "2026-11-01T09:00") }
+    assert_equal "validation_error", e.type
+    assert_equal 400, e.status_code
+  end
+
   def test_batch_and_domains
     c = client(200, '{"data":[{"id":"em_a"},{"id":"em_b"}]}')
     assert_equal 2, c.batch.send([{ from: "a@acme.in", to: "x@y.in", subject: "1", text: "1" }]).size

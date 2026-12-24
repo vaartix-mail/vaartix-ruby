@@ -64,6 +64,15 @@ vaartix.emails.list(limit: 50)        # {"data"=>[...], "hasMore"=>true}
 vaartix.emails.cancel("em_...")       # a scheduled email
 ```
 
+Filter the list by status, search text, days, API key, tag (`"name"` or `"name:value"`), sending
+domain and date range (`since` inclusive, `until` exclusive; `"YYYY-MM-DD"`, an ISO 8601 time with a zone,
+a `Date` or a `Time`). Page with `before:` and the same filters:
+
+```ruby
+page = vaartix.emails.list(tag: "plan:pro", since: "2026-11-01")
+older = vaartix.emails.list(tag: "plan:pro", since: "2026-11-01", before: page["data"].last["id"])
+```
+
 ## Webhooks
 
 Check that a webhook request really came from Vaartix before you trust it. Use the **raw** body.
